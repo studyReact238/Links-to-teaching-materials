@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>リンク集（水色テーマ）</title>
+<style>
+  :root{
+    --bg:#eaf8ff;
+    --card:#ffffff;
+    --accent:#4fc3f7;
+    --accent-dark:#039be5;
+    --muted:#6b7c86;
+    --glass: rgba(255,255,255,0.6);
+    font-family: "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+  }
+  body{ margin:0; background: linear-gradient(180deg,var(--bg),#f0fbff); color:#0b2b3a; min-height:100vh; display:flex; justify-content:center; padding:28px; }
+  .container{ width:100%; max-width:1100px; }
+  header{ display:flex; gap:12px; align-items:center; margin-bottom:18px; }
+  h1{ margin:0; font-size:20px; color:var(--accent-dark); }
+  .controls{ margin-left:auto; display:flex; gap:8px; align-items:center; }
+  .search{ display:flex; gap:8px; align-items:center; background:var(--card); padding:8px; border-radius:10px; box-shadow:0 2px 6px rgba(3,155,229,0.08); }
+  .search input{ border:0; outline:none; width:260px; font-size:14px; background:transparent; }
+  .panel{ display:grid; grid-template-columns: 1fr 420px; gap:18px; align-items:start; transition: all 180ms ease; }
+  .left{ background:linear-gradient(180deg, rgba(255,255,255,0.8), var(--glass)); padding:14px; border-radius:12px; box-shadow:0 6px 18px rgba(3,155,229,0.06); }
+  .right{ background:var(--card); padding:12px; border-radius:12px; box-shadow:0 6px 18px rgba(3,155,229,0.04); }
+  .mode-indicator{ display:flex; gap:8px; align-items:center; padding:6px 10px; border-radius:999px; background:rgba(3,155,229,0.06); color:var(--accent-dark); font-weight:600; font-size:13px; }
+  .tag-bar{ display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 14px 0; }
+  .tag{ background:rgba(79,195,247,0.12); color:var(--accent-dark); padding:6px 10px; border-radius:999px; font-size:13px; cursor:pointer; border:1px solid rgba(79,195,247,0.18); }
+  .tag.active{ background:var(--accent); color:white; box-shadow:0 2px 6px rgba(3,155,229,0.18); }
+  .links{ display:grid; gap:10px; }
+  .card{ display:flex; justify-content:space-between; gap:12px; padding:12px; border-radius:10px; background:linear-gradient(180deg,#ffffff, #f7feff); border-left:4px solid var(--accent); align-items:flex-start; }
+  .meta{ max-width:78%; }
+  .title{ font-weight:600; color:#034a63; margin:0 0 6px 0; font-size:15px; }
+  .desc{ margin:0; color:var(--muted); font-size:13px; }
+  .link-actions{ display:flex; flex-direction:column; gap:8px; align-items:flex-end; }
+  .link-actions a{ text-decoration:none; color:var(--accent-dark); font-weight:600; background:transparent; border-radius:8px; padding:6px 8px; font-size:13px; }
+  .small{ font-size:12px; color:var(--muted); }
+  textarea.json{ width:100%; height:220px; font-family:monospace; font-size:13px; padding:10px; border-radius:8px; border:1px solid rgba(3,155,229,0.12); resize:vertical; }
+  .btn{ background:var(--accent); color:white; border:0; padding:8px 12px; border-radius:8px; cursor:pointer; font-weight:600; }
+  .btn.ghost{ background:transparent; color:var(--accent-dark); border:1px solid rgba(3,155,229,0.12); }
+  form.add{ display:flex; flex-direction:column; gap:8px; }
+  form.add input, form.add textarea{ padding:8px; border-radius:8px; border:1px solid rgba(3,155,229,0.08); font-size:13px; }
+  .tags-input{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .tags-input input{ min-width:120px; border:0; outline:none; background:transparent; }
+  .tag-suggestions{ display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .chip{ display:inline-flex; align-items:center; gap:6px; background:rgba(3,155,229,0.06); color:var(--accent-dark); padding:6px 8px; border-radius:999px; font-size:13px; }
+  .chip .remove{ cursor:pointer; color:#c62828; font-weight:700; margin-left:6px; }
+  .footer{ margin-top:14px; display:flex; gap:8px; align-items:center; justify-content:space-between; }
+  .error{ color:#c62828; font-size:13px; }
+  .modal-backdrop{ position:fixed; inset:0; background:rgba(3,27,40,0.45); display:flex; align-items:center; justify-content:center; z-index:60; }
+  .modal{ background:white; padding:18px; border-radius:12px; width:360px; box-shadow:0 10px 30px rgba(3,155,229,0.2); }
+  .modal h3{ margin:0 0 8px 0; color:var(--accent-dark); }
+  .modal input{ width:100%; padding:8px; margin-top:8px; border-radius:8px; border:1px solid rgba(3,155,229,0.08); }
+  .modal .row{ display:flex; gap:8px; margin-top:12px; justify-content:flex-end; }
+  .disabled{ opacity:0.5; pointer-events:none; }
+  .password-note{ font-size:12px; color:var(--muted); margin-top:8px; }
+  @media(max-width:980px){ .panel{ grid-template-columns: 1fr; } .right{ order: -1; } .search input{ width:140px; } }
+</style>
+</head>
+<body>
+<div class="container" role="main">
+  <header>
+    <h1>リンク集</h1>
+    <div class="controls">
+      <div class="mode-indicator" id="modeIndicator">閲覧モード</div>
+      <div class="search" title="検索">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M21 21l-4.35-4.35" stroke="#039be5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="11" r="6" stroke="#039be5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <input id="searchBox" placeholder="キーワードで検索（タイトル・URL・説明）" />
+      </div>
+      <button id="enterEdit" class="btn ghost" title="編集モードに切り替え">編集モードに切替</button>
+    </div>
+  </header>
+
+  <div class="panel" id="panel">
+    <section class="left" aria-label="リンク一覧">
+      <div>
+        <div class="tag-bar" id="tagBar" aria-hidden="false"></div>
+        <div class="links" id="linksList"></div>
+      </div>
+    </section>
+
+    <aside class="right" id="rightPanel" aria-label="編集パネル" aria-hidden="true">
+      <h3 style="margin-top:0;color:var(--accent-dark)">編集パネル</h3>
+
+      <details id="jsonDetail" open>
+        <summary style="cursor:pointer;margin-bottom:8px;font-weight:600;color:#036b8a">JSONで編集</summary>
+        <textarea id="jsonArea" class="json" aria-label="JSON編集エリア" readonly></textarea>
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <button id="applyJson" class="btn" disabled>JSONを適用</button>
+          <button id="copyJson" class="btn ghost">JSONをコピー</button>
+        </div>
+        <div id="jsonError" class="error" style="margin-top:8px"></div>
+      </details>
+
+      <hr style="margin:12px 0;border:none;border-top:1px solid rgba(3,155,229,0.06)">
+
+      <h4 style="margin:6px 0 0 0">新しいリンクを追加</h4>
+      <form id="addForm" class="add" onsubmit="return false;">
+        <input id="newTitle" placeholder="タイトル" disabled />
+        <input id="newUrl" placeholder="URL（https://...）" disabled />
+        <textarea id="newDesc" placeholder="説明（任意）" rows="2" disabled></textarea>
+
+        <div>
+          <label class="small">タグ（カンマ区切りまたは候補をクリック）</label>
+          <div class="tags-input" style="margin-top:6px;">
+            <div id="selectedTags" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+            <input id="newTags" placeholder="例: web,docs" disabled />
+          </div>
+
+          <div id="tagSuggestions" class="tag-suggestions" aria-hidden="true"></div>
+        </div>
+
+        <div style="display:flex;gap:8px;">
+          <button id="addBtn" class="btn" disabled>追加</button>
+          <button id="resetBtn" class="btn ghost" type="button" disabled>フォームをクリア</button>
+        </div>
+      </form>
+
+      <div class="footer">
+        <div class="small">変更は自動で保存されます。編集モードはパスワードで保護されています。</div>
+        <div>
+          <button id="exportBtn" class="btn ghost">JSONをダウンロード</button>
+        </div>
+      </div>
+
+      <hr style="margin:12px 0;border:none;border-top:1px solid rgba(3,155,229,0.06)">
+
+      <div id="editControls" style="display:none;">
+        <h4 style="margin:6px 0 6px 0">編集設定</h4>
+        <div>
+          <label class="small">パスワード変更（現在のパスワードを入力してください）</label>
+          <input id="currentPwd" type="password" placeholder="現在のパスワード" />
+          <input id="newPwd" type="password" placeholder="新しいパスワード" style="margin-top:8px;" />
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <button id="changePwdBtn" class="btn">パスワードを変更</button>
+            <button id="lockBtn" class="btn ghost">編集をロック</button>
+          </div>
+          <div class="password-note">※ パスワードはブラウザのローカルストレージに保存されます。サーバ送信はされません。</div>
+        </div>
+      </div>
+
+    </aside>
+  </div>
+</div>
+
+<!-- パスワード入力モーダル -->
+<div id="pwdModal" class="modal-backdrop" style="display:none;">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pwdTitle">
+    <h3 id="pwdTitle">編集モードに切替</h3>
+    <div>編集モードに切り替えるにはパスワードを入力してください。</div>
+    <input id="pwdInput" type="password" placeholder="パスワードを入力" />
+    <div id="pwdError" class="error" style="margin-top:8px"></div>
+    <div class="row">
+      <button id="pwdCancel" class="btn ghost">キャンセル</button>
+      <button id="pwdSubmit" class="btn">解除</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* リンク集（★更新時はここを編集） */
+const LINKS = [
+  {
+    "title": "🧑‍🏫世界一分かりやすいJava講座",
+    "url": "https://youtube.com/playlist?list=PLru8-xuz0Yvzm33wBZHfK6uILYW23LJi5&si=yaNBHShJr9fXRrt-",
+    "description": "▼本教材で学べること▼\nJava開発の環境構築\nJavaの基本文法\nオブジェクト指向\n例外\nライブラリ\nサーブレット／JSP\nデータベース\nストリーム\nスレッド",
+    "tags": [
+      "Java",
+      "Youtube"
+    ]
+  },
+  {
+    "title": "🧑‍🏫初学者向けJava講座",
+    "url": "https://youtube.com/playlist?list=PLkxm73M--1wsmIOZrudR65DTAiqgwcRNJ&si=cWA2kphIylO1-I0A",
+    "description": "▼本教材で学べること▼\n変数\n型\n配列\n二次元配列\n条件分岐\n論理演算子\n繰り返し\nオブジェクト指向プログラミングとは\nメソッドの引数と戻り値\nコンストラクタとオーバーロード\nstatic\nnull\nパッケージ\nアクセス修飾子\nカプセル化\n継承\nポリモーフィズム\nラッパークラス\nswitch文\nインターフェース\n例外",
+    "tags": [
+      "Java",
+      "Youtube"
+    ]
+  },
+  {
+    "title": "AIプロンプトの基礎",
+    "url": "https://youtube.com/playlist?list=PLU9eR-yHcCdk7oInItiN2z790-LYukPRC&si=MtCUkLyePD7vLxvB",
+    "description": "生成AIに指示出しする際のコツ",
+    "tags": [
+      "AI",
+      "Youtube"
+    ]
+  },
+  {
+    "title": "❌開発におけるNG5選",
+    "url": "https://youtube.com/shorts/2rd-Do5hVGI?si=Awtz9RICkl-hDB5x",
+    "description": "▼本教材で学べること▼\nこんなプログラムは書いてはいけないという例。\nAIと機密情報\nコメントの書き方\n大量データの取得\n本番環境での注意点\nDB上のパスワードの扱い",
+    "tags": [
+      "アンチパターン",
+      "PGリテラシー",
+      "Youtube"
+    ]
+  },
+  {
+    "title": "❌本当にあった怖いプログラム3選",
+    "url": "https://youtube.com/shorts/b9wHVkluB8s?si=VzkyFqrZGmMLwRsB",
+    "description": "▼本教材で学べること▼\nこんなプログラムは書いてはいけないという例。\nコメントの書き方\nネスト\nマジックナンバー",
+    "tags": [
+      "アンチパターン",
+      "PGリテラシー",
+      "Youtube"
+    ]
+  },
+  {
+    "title": "💿初学者向けSQL講座",
+    "url": "https://youtube.com/playlist?list=PLs3eD4QT7ow6mguoDEUsS-dRbzf_nkeei&si=efcH6GW3ySe91geG",
+    "description": "▼本教材で学べること▼SELECT文\nGROUP BYと集計関数\nテーブル結合\nCASE式\nサブクエリ",
+    "tags": [
+      "SQL",
+      "DB",
+      "Youtube"
+    ]
+  }
+];
+
+const STORAGE_KEY = "links_collection_v1";
+const PWD_KEY = "links_password_v1";
+
+/* 状態 */
+let links = [];
+let activeTags = new Set();
+let searchQuery = "";
+let isEditMode = false;
+
+/* 要素 */
+const jsonArea = document.getElementById("jsonArea");
+const applyJson = document.getElementById("applyJson");
+const copyJson = document.getElementById("copyJson");
+const jsonError = document.getElementById("jsonError");
+const linksList = document.getElementById("linksList");
+const tagBar = document.getElementById("tagBar");
+const searchBox = document.getElementById("searchBox");
+const addForm = document.getElementById("addForm");
+const newTitle = document.getElementById("newTitle");
+const newUrl = document.getElementById("newUrl");
+const newDesc = document.getElementById("newDesc");
+const newTags = document.getElementById("newTags");
+const addBtn = document.getElementById("addBtn");
+const resetBtn = document.getElementById("resetBtn");
+const exportBtn = document.getElementById("exportBtn");
+const enterEdit = document.getElementById("enterEdit");
+const modeIndicator = document.getElementById("modeIndicator");
+const pwdModal = document.getElementById("pwdModal");
+const pwdInput = document.getElementById("pwdInput");
+const pwdSubmit = document.getElementById("pwdSubmit");
+const pwdCancel = document.getElementById("pwdCancel");
+const pwdError = document.getElementById("pwdError");
+const editControls = document.getElementById("editControls");
+const changePwdBtn = document.getElementById("changePwdBtn");
+const currentPwd = document.getElementById("currentPwd");
+const newPwd = document.getElementById("newPwd");
+const lockBtn = document.getElementById("lockBtn");
+const rightPanel = document.getElementById("rightPanel");
+const panel = document.getElementById("panel");
+const tagSuggestions = document.getElementById("tagSuggestions");
+const selectedTagsContainer = document.getElementById("selectedTags");
+
+/* 初期化 */
+function ensurePassword(){ if(!localStorage.getItem(PWD_KEY)){ localStorage.setItem(PWD_KEY, "admin"); } }
+function loadFromStorage(){
+/*
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){ links = JSON.parse(raw); } else { links = LINKS.slice(); saveToStorage(); }
+  }catch(e){ links = LINKS.slice(); saveToStorage(); }
+  */
+  links = LINKS.slice();
+}
+function saveToStorage(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(links, null, 2)); jsonArea.value = JSON.stringify(links, null, 2); }
+
+/* タグ取得・描画 */
+function getAllTags(){ const s = new Set(); links.forEach(l => (l.tags||[]).forEach(t => s.add(t))); return Array.from(s).sort((a,b)=>a.localeCompare(b)); }
+
+function renderTagBar(){
+  const tags = getAllTags();
+  tagBar.innerHTML = "";
+  if(tags.length===0){ const el = document.createElement("div"); el.className="small"; el.textContent = "タグがありません"; tagBar.appendChild(el); return; }
+  tags.forEach(t=>{
+    const btn = document.createElement("button");
+    btn.className = "tag" + (activeTags.has(t) ? " active" : "");
+    btn.textContent = t;
+    btn.onclick = () => { if(activeTags.has(t)) activeTags.delete(t); else activeTags.add(t); renderTagBar(); renderLinks(); };
+    tagBar.appendChild(btn);
+  });
+  const clear = document.createElement("button");
+  clear.className = "tag";
+  clear.textContent = "クリア";
+  clear.onclick = () => { activeTags.clear(); renderTagBar(); renderLinks(); };
+  tagBar.appendChild(clear);
+}
+
+/* 候補の絞り込みは入力の最後のトークンで行う */
+function lastTokenOfInput(input){
+  if(!input) return "";
+  const parts = input.split(",");
+  return parts[parts.length - 1].trim();
+}
+
+function renderTagSuggestions(filterInput=""){
+  const token = lastTokenOfInput(filterInput);
+  const all = getAllTags();
+  const tags = all.filter(t => token === "" ? true : t.toLowerCase().includes(token.toLowerCase()));
+  tagSuggestions.innerHTML = "";
+  tagSuggestions.setAttribute("aria-hidden", tags.length===0 ? "true" : "false");
+  tags.forEach(t=>{
+    const btn = document.createElement("button");
+    btn.className = "tag" + (isTagSelectedInForm(t) ? " active" : "");
+    btn.textContent = t;
+    btn.onclick = (e) => {
+      e.preventDefault();
+      toggleTagInForm(t);
+      newTags.focus();
+      renderTagSuggestions(newTags.value);
+    };
+    tagSuggestions.appendChild(btn);
+  });
+}
+
+/* フォーム内の選択タグ管理 */
+function getSelectedTagsFromInput(){
+  const raw = (newTags.value || "").split(",").map(s=>s.trim()).filter(Boolean);
+  return Array.from(new Set(raw));
+}
+function setSelectedTagsToInput(arr){
+  // 追加成功後に空にする場合は空配列を渡す
+  if(arr.length === 0){
+    newTags.value = "";
+  } else {
+    newTags.value = arr.join(",") + ",";
+  }
+  renderSelectedTagChips(arr);
+}
+function isTagSelectedInForm(tag){
+  return getSelectedTagsFromInput().includes(tag);
+}
+function toggleTagInForm(tag){
+  const arr = getSelectedTagsFromInput();
+  const idx = arr.indexOf(tag);
+  if(idx === -1) arr.push(tag);
+  else arr.splice(idx,1);
+  setSelectedTagsToInput(arr);
+}
+function renderSelectedTagChips(arr){
+  selectedTagsContainer.innerHTML = "";
+  arr.forEach(t=>{
+    const chip = document.createElement("span");
+    chip.className = "chip";
+    chip.textContent = t;
+    const rem = document.createElement("span");
+    rem.className = "remove";
+    rem.textContent = "✕";
+    rem.title = "削除";
+    rem.onclick = (e)=>{ e.stopPropagation(); const newArr = getSelectedTagsFromInput().filter(x=>x!==t); setSelectedTagsToInput(newArr); renderTagSuggestions(newTags.value); };
+    chip.appendChild(rem);
+    selectedTagsContainer.appendChild(chip);
+  });
+}
+
+/* 検索・フィルタ */
+function matchesSearch(link){ if(!searchQuery) return true; const q = searchQuery.toLowerCase(); return (link.title||"").toLowerCase().includes(q) || (link.url||"").toLowerCase().includes(q) || (link.description||"").toLowerCase().includes(q); }
+function matchesTags(link){ if(activeTags.size===0) return true; const t = new Set((link.tags||[])); for(const at of activeTags){ if(t.has(at)) return true; } return false; }
+
+function renderLinks(){
+  linksList.innerHTML = "";
+  const filtered = links.filter(l => matchesSearch(l) && matchesTags(l));
+  if(filtered.length===0){ const el = document.createElement("div"); el.className="small"; el.textContent = "該当するリンクがありません。"; linksList.appendChild(el); return; }
+  filtered.forEach((l, idx)=>{
+    const card = document.createElement("div"); card.className = "card";
+    const meta = document.createElement("div"); meta.className = "meta";
+    const title = document.createElement("h4"); title.className = "title"; title.textContent = l.title || "(無題)";
+    const desc = document.createElement("p"); desc.className = "desc"; desc.textContent = l.description || l.url || "";
+    const tagLine = document.createElement("div"); tagLine.style.marginTop="8px";
+    (l.tags||[]).slice(0,6).forEach(t=>{
+      const span = document.createElement("span"); span.className = "tag"; span.style.padding="4px 8px"; span.style.fontSize="12px"; span.style.marginRight="6px"; span.textContent = t;
+      span.onclick = (e)=>{ e.stopPropagation(); if(activeTags.has(t)) activeTags.delete(t); else activeTags.add(t); renderTagBar(); renderLinks(); };
+      tagLine.appendChild(span);
+    });
+    meta.appendChild(title); meta.appendChild(desc); meta.appendChild(tagLine);
+
+    const actions = document.createElement("div"); actions.className = "link-actions";
+    const open = document.createElement("a"); open.href = l.url || "#"; open.target = "_blank"; open.rel = "noopener noreferrer"; open.textContent = "開く";
+    const edit = document.createElement("button"); edit.className = "btn ghost"; edit.textContent = "編集"; edit.onclick = ()=> openEditModal(idx);
+    const del = document.createElement("button"); del.className = "btn"; del.style.background="#ff8a80"; del.textContent = "削除"; del.onclick = ()=> { if(confirm("このリンクを削除しますか？")) { links.splice(idx,1); saveToStorage(); renderTagBar(); renderTagSuggestions(newTags.value); renderLinks(); } };
+
+    if(!isEditMode){ edit.classList.add("disabled"); del.classList.add("disabled"); }
+
+    actions.appendChild(open); actions.appendChild(edit); actions.appendChild(del);
+    card.appendChild(meta); card.appendChild(actions); linksList.appendChild(card);
+  });
+}
+
+/* 編集モーダル（簡易） */
+function openEditModal(index){
+  if(!isEditMode) return;
+  const item = links[index];
+  const title = prompt("タイトルを編集", item.title || ""); if(title===null) return;
+  const url = prompt("URLを編集", item.url || ""); if(url===null) return;
+  const desc = prompt("説明を編集", item.description || ""); if(desc===null) return;
+  const tags = prompt("タグ（カンマ区切り）", (item.tags||[]).join(",")); if(tags===null) return;
+  item.title = title.trim(); item.url = url.trim(); item.description = desc.trim(); item.tags = tags.split(",").map(s=>s.trim()).filter(Boolean);
+  saveToStorage(); renderTagBar(); renderTagSuggestions(newTags.value); renderLinks();
+}
+
+/* JSON操作 */
+applyJson.addEventListener("click", ()=>{
+  jsonError.textContent = "";
+  try{
+    const parsed = JSON.parse(jsonArea.value);
+    if(!Array.isArray(parsed)) throw new Error("JSONは配列である必要があります。");
+    parsed.forEach((p)=>{
+      if(typeof p.title !== "string") p.title = p.title || "";
+      if(typeof p.url !== "string") p.url = p.url || "";
+      if(typeof p.description !== "string") p.description = p.description || "";
+      if(!Array.isArray(p.tags)) p.tags = Array.isArray(p.tags) ? p.tags : (p.tags ? [String(p.tags)] : []);
+      p.tags = p.tags.map(t=>String(t).trim()).filter(Boolean);
+    });
+    links = parsed; saveToStorage(); renderTagBar(); renderTagSuggestions(newTags.value); renderLinks(); alert("JSONを適用しました。");
+  }catch(e){ jsonError.textContent = "JSONの解析に失敗しました: " + e.message; }
+});
+copyJson.addEventListener("click", async ()=>{
+  try{ await navigator.clipboard.writeText(JSON.stringify(links, null, 2)); alert("JSONをクリップボードにコピーしました。"); }catch(e){ alert("コピーに失敗しました。テキストを手動で選択してください。"); }
+});
+
+/* 検索 */
+searchBox.addEventListener("input", (e)=>{ searchQuery = e.target.value.trim(); renderLinks(); });
+
+/* 追加フォーム */
+addBtn.addEventListener("click", ()=>{
+  // ブラウザのネイティブ検証を使うため、まず手動で validity を確認
+  if(!newTitle.value.trim() || !newUrl.value.trim()){
+    // 必須チェックは通常のアラートで通知（編集モード時のみ）
+    alert("タイトルとURLは必須です。");
+    return;
+  }
+
+  const title = newTitle.value.trim();
+  const url = newUrl.value.trim();
+  const desc = newDesc.value.trim();
+  const tags = getSelectedTagsFromInput();
+
+  links.unshift({ title, url, description: desc, tags });
+  saveToStorage();
+  renderTagBar();
+  renderTagSuggestions(""); // 候補を再描画（選択状態に依存するため）
+  renderLinks();
+
+  // --- ここから追加後の修正処理 ---
+  // フォームをリセット
+  addForm.reset();
+
+  // 選択タグをクリア（候補の active 状態も解除される）
+  setSelectedTagsToInput([]);
+
+  // フォーカスを外してブラウザの必須エラーバブルが出ないようにする
+  try{
+    if(document.activeElement && typeof document.activeElement.blur === "function"){
+      document.activeElement.blur();
+    }
+  }catch(e){ /* ignore */ }
+
+  // カスタムバリデーションメッセージをクリア（念のため）
+  try{
+    newTitle.setCustomValidity("");
+    newUrl.setCustomValidity("");
+  }catch(e){ /* ignore */ }
+
+  // 候補を空フィルタで再描画
+  renderTagSuggestions("");
+
+  // 成功通知
+  alert("リンクを追加しました。");
+});
+
+/* リセットボタン */
+resetBtn.addEventListener("click", ()=>{
+  addForm.reset();
+  setSelectedTagsToInput([]);
+  renderTagSuggestions("");
+});
+
+/* タグ入力と候補の同期（手入力時に候補をフィルタ） */
+newTags.addEventListener("input", (e)=>{
+  renderSelectedTagChips(getSelectedTagsFromInput());
+  renderTagSuggestions(newTags.value);
+});
+
+/* エクスポート */
+exportBtn.addEventListener("click", ()=>{
+  const blob = new Blob([JSON.stringify(links, null, 2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href = url; a.download = "links.json"; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+});
+
+/* 編集モード制御 */
+function setEditMode(on){
+  isEditMode = !!on;
+  modeIndicator.textContent = isEditMode ? "編集モード" : "閲覧モード";
+  jsonArea.readOnly = !isEditMode; applyJson.disabled = !isEditMode;
+  newTitle.disabled = !isEditMode; newUrl.disabled = !isEditMode; newDesc.disabled = !isEditMode; newTags.disabled = !isEditMode;
+  addBtn.disabled = !isEditMode; resetBtn.disabled = !isEditMode;
+  editControls.style.display = isEditMode ? "block" : "none";
+
+  if(isEditMode){
+    rightPanel.style.display = "block"; rightPanel.setAttribute("aria-hidden", "false"); panel.style.gridTemplateColumns = "1fr 420px"; enterEdit.textContent = "編集モードを終了";
+    tagSuggestions.style.display = "flex";
+    renderTagSuggestions(newTags.value);
+  } else {
+    rightPanel.style.display = "none"; rightPanel.setAttribute("aria-hidden", "true"); panel.style.gridTemplateColumns = "1fr"; enterEdit.textContent = "編集モードに切替";
+    tagSuggestions.style.display = "none";
+    setSelectedTagsToInput([]); addForm.reset();
+  }
+  renderLinks();
+}
+
+/* パスワードモーダル操作 */
+enterEdit.addEventListener("click", ()=>{
+  if(isEditMode){
+    if(confirm("編集モードを終了して閲覧モードに戻しますか？")){ setEditMode(false); }
+    return;
+  }
+  pwdError.textContent = ""; pwdInput.value = ""; pwdModal.style.display = "flex"; pwdInput.focus();
+});
+pwdCancel.addEventListener("click", ()=>{ pwdModal.style.display = "none"; });
+pwdSubmit.addEventListener("click", ()=>{
+  const attempt = pwdInput.value || ""; const stored = localStorage.getItem(PWD_KEY) || "admin";
+  if(attempt === stored){ pwdModal.style.display = "none"; setEditMode(true); alert("編集モードに切り替わりました。"); } else { pwdError.textContent = "パスワードが違います。"; }
+});
+pwdInput.addEventListener("keydown", (e)=>{ if(e.key === "Enter") pwdSubmit.click(); });
+
+/* パスワード変更 */
+changePwdBtn.addEventListener("click", ()=>{
+  const cur = currentPwd.value || ""; const nw = newPwd.value || ""; const stored = localStorage.getItem(PWD_KEY) || "admin";
+  if(cur !== stored){ alert("現在のパスワードが違います。"); return; }
+  if(!nw || nw.length < 3){ alert("新しいパスワードは3文字以上にしてください。"); return; }
+  localStorage.setItem(PWD_KEY, nw); currentPwd.value = ""; newPwd.value = ""; alert("パスワードを変更しました。");
+});
+lockBtn.addEventListener("click", ()=>{ if(confirm("編集モードを終了して閲覧モードに戻しますか？")){ setEditMode(false); } });
+
+/* 初期ロード */
+ensurePassword(); loadFromStorage(); jsonArea.value = JSON.stringify(links, null, 2); setEditMode(false); renderTagBar(); renderLinks(); renderTagSuggestions("");
+
+</script>
+</body>
+</html>
